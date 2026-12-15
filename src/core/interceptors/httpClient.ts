@@ -26,10 +26,11 @@ const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use((config) => {
-  const isLogin = config.url?.toLowerCase().includes('/auth/login');
+  const url = config.url?.toLowerCase() || '';
+  const isBootstrapAuth = url.includes('/auth/authorize') || url.includes('/auth/login');
   const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
 
-  if (token && !isLogin) {
+  if (token && !isBootstrapAuth) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
@@ -37,7 +38,7 @@ httpClient.interceptors.request.use((config) => {
   config.headers['X-Terminal-Id'] = getOrCreateTerminalId();
 
   if (config.data !== undefined && config.data !== null) {
-    const key = !isLogin && token ? getSessionKey(token) : getMasterKey();
+    const key = !isBootstrapAuth && token ? getSessionKey(token) : getMasterKey();
     const json = typeof config.data === 'string' ? config.data : JSON.stringify(config.data);
     config.data = { payload: encryptBlock(json, key) };
   }
@@ -49,9 +50,10 @@ httpClient.interceptors.response.use(
   (response) => {
     const data = response.data;
     if (data && typeof data === 'object' && typeof data.payload === 'string') {
-      const isLogin = response.config.url?.toLowerCase().includes('/auth/login');
+      const url = response.config.url?.toLowerCase() || '';
+      const isBootstrapAuth = url.includes('/auth/authorize') || url.includes('/auth/login');
       const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
-      const key = !isLogin && token ? getSessionKey(token) : getMasterKey();
+      const key = !isBootstrapAuth && token ? getSessionKey(token) : getMasterKey();
       const plain = decryptBlock(data.payload, key);
       response.data = plain ? JSON.parse(plain) : null;
     }

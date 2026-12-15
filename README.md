@@ -1,46 +1,38 @@
-# Getting Started with Create React App
+# AsisyaVault Web (Frontend — Create React App + TypeScript + Tailwind CSS v3)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+SPA administrativa construida con **`npx create-react-app`** + **TypeScript** + **Tailwind CSS v3** (sin Vite ni Next.js), conectada a **AsisyaVault API** con cifrado por bloques AES-256 en tránsito y formularios reactivos (`react-hook-form`).
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## 1. Arquitectura Frontend
 
-### `npm start`
+```mermaid
+flowchart LR
+    UI["Pages Tailwind + React Hook Form"] --> Guard["AuthGuard (sessionStorage JWT)"]
+    UI --> Svc["src/services/apiServices.ts"]
+    Svc --> Http["httpClient (Axios Interceptor)"]
+    Http --> Crypto["aesCrypto (AES-256-CBC + PKCS7)"]
+    Crypto --> API["AsisyaVault API (.NET 8)"]
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+### Estructura (`src/`)
+- `core/crypto/aesCrypto.ts`: Cifrado/descifrado AES-256-CBC + PKCS7 (IV 16 bytes + Ciphertext en Base64).
+- `core/interceptors/httpClient.ts`: Adjunta JWT, `X-Terminal-Id`, `X-Encrypted: true` y cifra/descifra `{ payload }`.
+- `core/guards/AuthGuard.tsx`: Protege todas las rutas privadas.
+- `services/apiServices.ts`: Flujo automático `/Auth/authorize` -> `/Auth/login` y CRUD multiparámetro para todas las entidades.
+- `pages/`: `LoginPage`, `ProductsPage` (+ carga masiva 100.000), `OrdersPage` (`Orders` + `OrderDetails`) y `EntityCrudPage` (`Categories`, `Customers`, `Suppliers`, `Employees`, `Shippers`).
+- `routes/AppRoutingModule.tsx`: Enrutamiento modular con React Router v6.
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+---
 
-### `npm test`
+## 2. Ejecución Local
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+cp .env.example .env
+npm install
+npm start
+```
 
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+- **URL local:** `http://localhost:3000`
+- **Build de producción:** `npm run build`
+- **Documentación de páginas y despliegue:** [Páginas y Rutas](../docs/frontend/05_pages_reactive_forms.md) · [Manual de Despliegue](../docs/MANUAL_DESPLIEGUE.md)

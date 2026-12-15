@@ -27,12 +27,27 @@ function cleanParams(params: Record<string, unknown>): Record<string, unknown> {
 
 export const authService = {
   async login(username: string, password: string): Promise<LoginResponse> {
-    const { data } = await httpClient.post<LoginResponse>('/Auth/login', {
-      username,
-      password,
-      terminalId: getOrCreateTerminalId(),
-      criterio: 'login',
+    // 1. Primera petición: obtener JWT de pre-autorización (guardado en tabla Authorizations)
+    const { data: authData } = await httpClient.post<{ token: string }>('/Auth/authorize', {
+      origin: window.location.origin || 'AsisyaVault.Web',
+      ipAddress: null,
     });
+
+    // 2. Segunda petición: login autorizado con el JWT de pre-autorización
+    const { data } = await httpClient.post<LoginResponse>(
+      '/Auth/login',
+      {
+        username,
+        password,
+        terminalId: getOrCreateTerminalId(),
+        criterio: 'login',
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${authData.token}`,
+        },
+      }
+    );
     sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
     return data;
   },
