@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { BulkImportResponse } from '../services/apiServices';
 import { PagedResult } from '../types/models';
 
 export interface FieldConfig {
@@ -30,6 +31,8 @@ interface EntityCrudPageProps<T extends Record<string, any>> {
     create: (payload: Record<string, unknown>) => Promise<T>;
     update: (id: string, payload: Record<string, unknown>) => Promise<T>;
     remove: (id: string) => Promise<unknown>;
+    bulkImportCsv?: (file: File) => Promise<BulkImportResponse>;
+    downloadCsvTemplate?: () => Promise<void>;
   };
 }
 
@@ -50,6 +53,9 @@ export function EntityCrudPage<T extends Record<string, any>>({
   const [editingItem, setEditingItem] = useState<T | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvUploading, setCsvUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<Record<string, any>>();
 
@@ -130,6 +136,38 @@ export function EntityCrudPage<T extends Record<string, any>>({
     }
   };
 
+  const handleCsvUpload = async () => {
+    if (!service.bulkImportCsv || !csvFile) {
+      setFeedback('Selecciona primero un archivo CSV para cargar.');
+      return;
+    }
+    setCsvUploading(true);
+    setFeedback(null);
+    try {
+      const res = await service.bulkImportCsv(csvFile);
+      const errDetail = res.errors.length > 0 ? ` Errores: ${res.errors.slice(0, 3).join(' | ')}` : '';
+      setFeedback(
+        `Carga masiva CSV completada: ${res.insertedCount.toLocaleString()} insertados, ${res.skippedCount} omitidos en ${res.elapsedMilliseconds} ms.${errDetail}`
+      );
+      setCsvFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      loadData();
+    } catch {
+      setFeedback('Error al procesar el archivo CSV. Verifica el formato de la plantilla.');
+    } finally {
+      setCsvUploading(false);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    if (!service.downloadCsvTemplate) return;
+    try {
+      await service.downloadCsvTemplate();
+    } catch {
+      setFeedback('No se pudo descargar la plantilla CSV.');
+    }
+  };
+
   const totalPages = Math.max(1, Math.ceil(data.totalCount / data.size));
 
   return (
@@ -150,6 +188,43 @@ export function EntityCrudPage<T extends Record<string, any>>({
       {feedback && (
         <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-sm">
           {feedback}
+        </div>
+      )}
+
+      {/* Carga masiva por archivo CSV */}
+      {service.bulkImportCsv && (
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Carga masiva por archivo CSV ({title})
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                className="block text-sm text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleCsvUpload}
+              disabled={csvUploading || !csvFile}
+              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-1.5 rounded-lg"
+            >
+              {csvUploading ? 'Cargando CSV...' : 'Cargar CSV'}
+            </button>
+          </div>
+          {service.downloadCsvTemplate && (
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-sm font-medium px-3 py-1.5 rounded-lg"
+            >
+              Descargar plantilla CSV
+            </button>
+          )}
         </div>
       )}
 

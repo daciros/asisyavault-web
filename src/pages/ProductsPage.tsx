@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { categoryService, productService } from '../services/apiServices';
 import { Category, PagedResult, Product } from '../types/models';
@@ -20,6 +20,9 @@ export const ProductsPage: React.FC = () => {
   const [bulkCategoryId, setBulkCategoryId] = useState('');
   const [bulkCount, setBulkCount] = useState(100000);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvUploading, setCsvUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -64,6 +67,37 @@ export const ProductsPage: React.FC = () => {
       setFeedback('Error en la carga masiva.');
     } finally {
       setBulkLoading(false);
+    }
+  };
+
+  const handleCsvUpload = async () => {
+    if (!csvFile) {
+      setFeedback('Selecciona primero un archivo CSV de productos.');
+      return;
+    }
+    setCsvUploading(true);
+    setFeedback(null);
+    try {
+      const res = await productService.bulkImportCsv(csvFile, bulkCategoryId || undefined);
+      const errDetail = res.errors.length > 0 ? ` Errores: ${res.errors.slice(0, 3).join(' | ')}` : '';
+      setFeedback(
+        `Carga masiva CSV completada: ${res.insertedCount.toLocaleString()} productos insertados, ${res.skippedCount} omitidos en ${res.elapsedMilliseconds} ms.${errDetail}`
+      );
+      setCsvFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      loadProducts();
+    } catch {
+      setFeedback('Error al cargar el archivo CSV de productos.');
+    } finally {
+      setCsvUploading(false);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    try {
+      await productService.downloadCsvTemplate();
+    } catch {
+      setFeedback('No se pudo descargar la plantilla CSV de productos.');
     }
   };
 
@@ -163,6 +197,38 @@ export const ProductsPage: React.FC = () => {
         >
           {bulkLoading ? 'Insertando...' : 'Ejecutar Carga Masiva'}
         </button>
+
+        <div className="w-full border-t border-slate-100 pt-3 mt-1 flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Carga masiva por archivo CSV (usa la categoría seleccionada si el CSV no incluye CategoryId)
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
+                className="block text-sm text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleCsvUpload}
+              disabled={csvUploading || !csvFile}
+              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-1.5 rounded-lg"
+            >
+              {csvUploading ? 'Cargando CSV...' : 'Cargar CSV'}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadTemplate}
+            className="border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-sm font-medium px-3 py-1.5 rounded-lg"
+          >
+            Descargar plantilla CSV
+          </button>
+        </div>
       </div>
 
       {/* Filtros multiparámetro */}

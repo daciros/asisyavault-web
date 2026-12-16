@@ -37,7 +37,9 @@ httpClient.interceptors.request.use((config) => {
   config.headers['X-Encrypted'] = 'true';
   config.headers['X-Terminal-Id'] = getOrCreateTerminalId();
 
-  if (config.data !== undefined && config.data !== null) {
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type'];
+  } else if (config.data !== undefined && config.data !== null) {
     const key = !isBootstrapAuth && token ? getSessionKey(token) : getMasterKey();
     const json = typeof config.data === 'string' ? config.data : JSON.stringify(config.data);
     config.data = { payload: encryptBlock(json, key) };
