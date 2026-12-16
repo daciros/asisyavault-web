@@ -32,10 +32,10 @@ En los módulos de **Proveedores** (`/suppliers`), **Clientes** (`/customers`), 
 - **Descargar plantilla CSV:** Descarga el archivo de ejemplo desde el backend (`GET /.../bulk/template`) listo para editar en Excel o editor de texto.
 - **Seleccionar y cargar archivo `.csv`:** Sube el archivo vía `multipart/form-data` (`POST /.../bulk/csv`) y muestra un resumen con registros insertados, omitidos, errores de validación y duración en milisegundos.
 - **Archivos de ejemplo incluidos en el repositorio:**
-  - [suppliers_template.csv](../docs/samples/suppliers_template.csv)
-  - [customers_template.csv](../docs/samples/customers_template.csv)
-  - [employees_template.csv](../docs/samples/employees_template.csv)
-  - [products_template.csv](../docs/samples/products_template.csv)
+  - [suppliers_template.csv](docs/samples/suppliers_template.csv)
+  - [customers_template.csv](docs/samples/customers_template.csv)
+  - [employees_template.csv](docs/samples/employees_template.csv)
+  - [products_template.csv](docs/samples/products_template.csv)
 
 ---
 
@@ -80,4 +80,4 @@ npm start
 
 - **URL local:** `http://localhost:3000`
 - **Credenciales iniciales:** `admin` / `Asisya2026!`
-- **Documentación adicional:** [Páginas y Rutas](../docs/frontend/05_pages_reactive_forms.md) · [Manual de Despliegue](../docs/MANUAL_DESPLIEGUE.md)
+- **Documentación adicional:** [Páginas y Rutas](docs/05_pages_reactive_forms.md) · [Manual de Despliegue](docs/MANUAL_DESPLIEGUE.md)
